@@ -1634,17 +1634,15 @@ def diff(old, new):
             common_length = min(len(obj1), len(obj2))
             for i in range(common_length):
                 edits.extend(compare_objects(obj1[i], obj2[i], path + [i]))
-            for i in range(common_length, len(obj1)):
-                edits.append(["delete", path + [i], None])
+            # Deletes are always placed at the end. Each deletion shifts the
+            # remaining indices down by one, so subtract the number of deletes
+            # already emitted at this level. Only these trailing deletes are
+            # adjusted; deletes bubbled up from nested elements keep their own
+            # indices.
+            for deletes_seen, i in enumerate(range(common_length, len(obj1))):
+                edits.append(["delete", path + [i - deletes_seen], None])
             for i in range(common_length, len(obj2)):
                 edits.append(["add", path + [i], obj2[i]])
-            # Deletes are always placed at the end
-            # So subtract 1 since deleting one element will shift all the indices
-            deletes_seen = 0
-            for edit in edits:
-                if edit[0] == "delete" and isinstance(edit[1][-1], int):
-                    edit[1][-1] -= deletes_seen
-                    deletes_seen += 1
             return edits
 
         if isinstance(obj1, dict):

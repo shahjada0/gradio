@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 import sys
@@ -12,6 +13,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from gradio_client.exceptions import AppError
+from gradio_client.utils import apply_diff
 from hypothesis import given, settings  # ty: ignore[unresolved-import]
 from hypothesis import strategies as st  # ty: ignore[unresolved-import]
 
@@ -592,10 +594,22 @@ def test_get_extension_from_file_path_or_url(path_or_url, extension):
                 ["delete", ["data", 1], None],
             ],
         ),
+        (
+            # An inner list (nested directly in a list) that shrinks by two or
+            # more trailing elements: the per-list delete-index shift must not
+            # be re-applied to the nested deletes that bubbled up from it.
+            [[10, 20, 30]],
+            [[10]],
+            [
+                ["delete", [0, 1], None],
+                ["delete", [0, 1], None],
+            ],
+        ),
     ],
 )
 def test_diff(old, new, expected_diff):
     assert diff(old, new) == expected_diff
+    assert apply_diff(copy.deepcopy(old), diff(old, new)) == new
 
 
 class TestFunctionParams:
