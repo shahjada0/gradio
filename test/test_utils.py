@@ -605,6 +605,15 @@ def test_get_extension_from_file_path_or_url(path_or_url, extension):
                 ["delete", [0, 1], None],
             ],
         ),
+        (
+            # Several inner lists that each shrink by one element.
+            [[1, 2], [3, 4]],
+            [[1], [3]],
+            [
+                ["delete", [0, 1], None],
+                ["delete", [1, 1], None],
+            ],
+        ),
     ],
 )
 def test_diff(old, new, expected_diff):
